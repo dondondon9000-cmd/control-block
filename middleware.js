@@ -7,6 +7,9 @@ const PUBLIC_PATHS = ['/login', '/api/auth/login'];
 export async function middleware(req) {
   const { pathname } = req.nextUrl;
 
+  // This exact GET route checks its own separate, read-only HQ credential.
+  if (pathname === '/api/hq-reflections' && req.method === 'GET') return NextResponse.next();
+
   if (PUBLIC_PATHS.some((p) => pathname.startsWith(p)) || pathname.startsWith('/_next')) {
     return NextResponse.next();
   }
