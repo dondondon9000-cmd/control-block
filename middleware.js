@@ -9,6 +9,8 @@ export async function middleware(req) {
 
   // This exact GET route checks its own separate, read-only HQ credential.
   if (pathname === '/api/hq-reflections' && req.method === 'GET') return NextResponse.next();
+  // Exact model-only service route; the handler independently checks its scoped secret.
+  if (pathname === '/api/tello-claude' && ['GET', 'POST'].includes(req.method)) return NextResponse.next();
 
   if (PUBLIC_PATHS.some((p) => pathname.startsWith(p)) || pathname.startsWith('/_next')) {
     return NextResponse.next();
