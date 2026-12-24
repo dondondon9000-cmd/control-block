@@ -8,7 +8,7 @@ export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
 const BUDGET = 5_000_000; // lifetime trial USD micros; does not reset
 const PATH = 'https://api.anthropic.com/v1/messages';
-const allowed = new Set(['propose_bulk_putaway','propose_expiration','propose_add_pending','propose_remove_item','propose_save_recipe']);
+const allowed = new Set(['propose_bulk_putaway','propose_expiration','propose_add_pending','propose_remove_item','propose_save_recipe','calculate_exact','optimize_plan','optimize_route','search_public_web','mcp_read_connected','search_memory_archive']);
 const response = (data,status=200)=>Response.json(data,{status,headers:{'cache-control':'no-store'}});
 function authorized(req) {
  const secret=process.env.TELLO_CLAUDE_BRIDGE_KEY;
