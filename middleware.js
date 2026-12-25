@@ -9,8 +9,10 @@ export async function middleware(req) {
 
   // This exact GET route checks its own separate, read-only HQ credential.
   if (pathname === '/api/hq-reflections' && req.method === 'GET') return NextResponse.next();
-  // Independent bounded Control Block projection; handler verifies the same HQ read credential and explicit private view.
+  // Independent bounded Control Block projection; handler verifies a scoped HQ or direct Tello read credential and explicit private view.
   if (pathname === '/api/hq-control-read' && req.method === 'GET') return NextResponse.next();
+  // Exact bounded action route checks its own separately scoped HQ action key.
+  if (pathname === '/api/hq-control-action' && req.method === 'POST') return NextResponse.next();
   // Exact model-only service route; the handler independently checks its scoped secret.
   if (pathname === '/api/tello-claude' && ['GET', 'POST'].includes(req.method)) return NextResponse.next();
 
