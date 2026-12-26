@@ -12,9 +12,13 @@ function fixture(opts={}){
   if(q.startsWith('SELECT xmin::text')){
    assert.match(q,/WHERE id = 1 AND onboarded_at IS NOT NULL LIMIT 1/);
    if(opts.failRead&&calls.length>opts.failRead)throw Error('PRIVATE-DATABASE-ERROR');
+   if(opts.delayRead&&calls.length===2)time+=opts.delayRead;
    return opts.absent?[]:[{...profile}];
   }
-  assert.match(q,/^UPDATE profile SET growth_plan = \? WHERE id = 1 AND onboarded_at IS NOT NULL AND xmin::text = \? AND growth_plan IS NOT DISTINCT FROM \? RETURNING xmin::text AS revision, growth_plan$/);
+  assert.match(q,/^UPDATE profile SET growth_plan = \? WHERE id = 1 AND onboarded_at IS NOT NULL AND xmin::text = \? AND growth_plan IS NOT DISTINCT FROM \? AND clock_timestamp\(\) < to_timestamp\(\?::double precision \/ 1000\.0\) RETURNING xmin::text AS revision, growth_plan$/);
+  assert.equal(values[3],start+120000);
+  if(opts.delayUpdate)time+=opts.delayUpdate;
+  if(time>=values[3])return [];
   if(opts.race){profile={...profile,revision:'13'};return [];}
   if(values[1]!==profile.revision||values[2]!==profile.growth_plan)return [];
   profile={revision:String(Number(profile.revision)+1),growth_plan:values[0]};
@@ -62,4 +66,17 @@ test('uncertain update and failed independent readback do not claim success or l
  for(const opts of [{failUpdate:true},{failRead:3}]){
   const f=fixture(opts),p=(await request(f,append)).body,r=await request(f,confirm(p));assert.equal(r.status,503);assert.equal(r.body.state,'uncertain');assert.match(r.body.error,/Do not retry automatically/);assert.doesNotMatch(JSON.stringify(r.body),/PRIVATE-DATABASE-ERROR/);
  }
+});
+
+test('confirmation retires if ticket expires during the saved-plan read',async()=>{
+ const f=fixture({delayRead:2}),p=(await request(f,append)).body;f.advance(119999);
+ const r=await request(f,confirm(p));assert.equal(r.status,409);assert.equal(r.body.state,'stale');
+ assert.equal(f.calls.filter(x=>x.q.startsWith('UPDATE')).length,0);
+ assert.equal(JSON.parse(f.profile().growth_plan).length,2);
+});
+test('DB clock predicate refuses expired confirmation if delayed before execution',async()=>{
+ const f=fixture({delayUpdate:2}),p=(await request(f,append)).body;f.advance(119999);
+ const r=await request(f,confirm(p));assert.equal(r.status,409);assert.equal(r.body.state,'stale');
+ assert.equal(f.calls.filter(x=>x.q.startsWith('UPDATE')).length,1);
+ assert.equal(JSON.parse(f.profile().growth_plan).length,2);
 });
