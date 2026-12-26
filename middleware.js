@@ -13,6 +13,8 @@ export async function middleware(req) {
   if (pathname === '/api/hq-control-read' && req.method === 'GET') return NextResponse.next();
   // Exact bounded action route checks its own separately scoped HQ action key.
   if (pathname === '/api/hq-control-action' && req.method === 'POST') return NextResponse.next();
+  // Narrow profile-field action endpoint verifies its own distinct scoped key.
+  if (pathname === '/api/hq-control-profile-action' && req.method === 'POST') return NextResponse.next();
   // Exact model-only service route; the handler independently checks its scoped secret.
   if (pathname === '/api/tello-claude' && ['GET', 'POST'].includes(req.method)) return NextResponse.next();
 
